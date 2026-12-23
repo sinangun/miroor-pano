@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Miroor iş panosu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Düzen: yapışkan üst şerit (durum sekmeleri + faz süzgeci + arama), altında faza göre gruplanmış tek sütun kart listesi */
+:root{
+  --bg:#f4f2f5; --surface:#ffffff; --ink:#1f1a24; --muted:#6b6372; --line:#e1dce5;
+  --accent:#7a2b62; --accent-ink:#ffffff;
+  --s-work:#1d5fb8; --s-test:#a86400; --s-block:#b3261e; --s-back:#6b6372; --s-done:#23794a;
+  --font-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#17131b; --surface:#221c27; --ink:#efe9f2; --muted:#a79dae; --line:#3a3141;
+    --accent:#e08cc4; --accent-ink:#2a0f22;
+    --s-work:#7db2f5; --s-test:#f0b44c; --s-block:#f28b82; --s-back:#a79dae; --s-done:#6fcf97;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#17131b; --surface:#221c27; --ink:#efe9f2; --muted:#a79dae; --line:#3a3141;
+  --accent:#e08cc4; --accent-ink:#2a0f22;
+  --s-work:#7db2f5; --s-test:#f0b44c; --s-block:#f28b82; --s-back:#a79dae; --s-done:#6fcf97;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--font-body)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 48px}
+header.top{padding:20px 0 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+h1{font:600 26px/1.1 var(--font-display);margin:0;letter-spacing:.01em}
+.asof{color:var(--muted);font-size:13px}
+.refresh{margin-left:auto;padding:7px 14px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600}
+.refresh:disabled{opacity:.55;cursor:default}
+.msg{margin:0 0 8px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+.msg.err{border-color:var(--s-block);color:var(--s-block)}
+.setup{display:flex;flex-direction:column;gap:8px;margin:8px 0 16px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.setup[hidden]{display:none}
+.setup label{font-weight:600}
+.setup input{padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.setup .refresh{margin-left:0;align-self:flex-start}
+.hint{margin:0;font-size:13px;color:var(--muted)}
+.link{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;font-size:13px}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.row::-webkit-scrollbar{display:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.tab{flex:none;display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:500;white-space:nowrap}
+.tab .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.tab .cnt{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.tab[aria-selected="true"]{border-color:var(--c);box-shadow:inset 0 -3px 0 var(--c)}
+.chip{flex:none;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13px;white-space:nowrap;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+:is(button,a,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#q{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
+#q::placeholder{color:var(--muted)}
+h2{font:600 14px/1.2 var(--font-display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 0 8px;display:flex;gap:8px;align-items:baseline}
+h2 span{font-variant-numeric:tabular-nums;font-weight:400;letter-spacing:0}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:12px;color:var(--muted)}
+.code{font:500 12px/1.3 var(--font-mono);color:var(--accent);overflow-wrap:anywhere}
+.title{margin:3px 0 0;font-weight:500;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.tag{font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.hot{border-color:var(--s-block);color:var(--s-block);font-weight:600}
+.tag.dev{border-color:var(--s-test);color:var(--s-test)}
+.engel{margin-top:7px;font-size:13px;color:var(--s-block);overflow-wrap:anywhere}
+.empty,.note{color:var(--muted);padding:28px 0;text-align:center}
+.more{margin:12px auto 0;display:block;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+footer{margin-top:32px;color:var(--muted);font-size:13px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Miroor iş panosu</h1>
+    <span class="asof" id="asof">Salt okunur</span>
+    <button type="button" id="refresh" class="refresh">Güncelle</button>
+  </header>
+  <p id="msg" class="msg" role="status" hidden></p>
+  <form id="setup" class="setup" hidden>
+    <label for="token">GitHub token'ı</label>
+    <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…">
+    <p class="hint">Özel depo ve Project'i okuyabilen bir token gerekir (klasik token'da <code>repo</code> ve <code>read:project</code>). Token yalnız bu tarayıcıda saklanır ve yalnız api.github.com'a gönderilir.</p>
+    <button type="submit" class="refresh">Kaydet ve oku</button>
+  </form>
+  <div class="bar">
+    <div class="row" id="tabs" role="tablist" aria-label="Durum"></div>
+    <div class="row" id="fazlar" aria-label="Faz"></div>
+    <input id="q" type="search" placeholder="Kod, başlık ya da etiket ara" aria-label="Kod, başlık ya da etiket ara" autocomplete="off">
+  </div>
+  <main id="list" aria-live="polite"><p class="note">Yükleniyor…</p></main>
+  <footer>Kart taşımak ve alan değiştirmek için <a href="https://github.com/users/sinangun/projects/3">GitHub Project</a>. Güncelle düğmesi veriyi GitHub'dan yeniden okur. <button type="button" id="forget" class="link">Token'ı sil</button></footer>
+</div>
+<script>
+const STATUS=[
+  {name:'Çalışılıyor',hash:'calisiliyor',c:'--s-work'},
+  {name:'Cihaz Testi',hash:'cihaz-testi',c:'--s-test'},
+  {name:'Blokede',hash:'blokede',c:'--s-block'},
+  {name:'Backlog',hash:'backlog',c:'--s-back'},
+  {name:'Bitti',hash:'bitti',c:'--s-done'}
+];
+const PAGE=60;
+let items=[], state={tab:'calisiliyor',faz:'',q:'',limit:PAGE};
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const norm=s=>s.toLocaleLowerCase('tr');
+
+function matches(it,ignoreTab){
+  const st=STATUS.find(s=>s.hash===state.tab);
+  if(!ignoreTab&&it.s!==st.name)return false;
+  if(state.faz&&(it.f||'-')!==state.faz)return false;
+  if(state.q){
+    const q=norm(state.q).replace(/^#/,'');
+    if(!norm([it.c,it.t,it.l.join(' '),it.n,it.e].join(' ')).includes(q))return false;
+  }
+  return true;
+}
+
+function renderBar(){
+  const tabs=$('tabs');tabs.replaceChildren();
+  for(const s of STATUS){
+    const b=el('button','tab');b.type='button';b.setAttribute('role','tab');
+    b.setAttribute('aria-selected',String(s.hash===state.tab));
+    b.style.setProperty('--c',`var(${s.c})`);
+    const n=items.filter(it=>it.s===s.name&&matches(it,true)).length;
+    b.append(el('span','dot'),el('span',null,s.name),el('span','cnt',n));
+    b.onclick=()=>{location.hash=s.hash;select(s.hash)};
+    tabs.append(b);
+  }
+  const fz=$('fazlar');fz.replaceChildren();
+  const opts=[['','Tüm fazlar'],...[...new Set(items.map(it=>it.f).filter(Boolean))].sort().map(f=>[f,f])];
+  if(items.some(it=>!it.f))opts.push(['-','Fazsız']);
+  for(const [v,label] of opts){
+    const b=el('button','chip',label);b.type='button';
+    b.setAttribute('aria-pressed',String(state.faz===v));
+    b.onclick=()=>{state.faz=v;state.limit=PAGE;render()};
+    fz.append(b);
+  }
+}
+
+function card(it,color){
+  const a=el('a','card');a.href=it.u;a.style.setProperty('--c',`var(${color})`);
+  const meta=el('div','meta');
+  if(it.c)meta.append(el('span','code',it.c));
+  meta.append(el('span',null,(it.k==='PullRequest'?'PR':'Issue')+' #'+it.n));
+  a.append(meta,el('p','title',it.t));
+  if(it.e)a.append(el('div','engel','Engel: '+it.e));
+  if(it.l.length){
+    const tags=el('div','tags');
+    for(const l of it.l)tags.append(el('span','tag'+(l==='surum-engeli'?' hot':l==='cihaz-testi'?' dev':''),l));
+    a.append(tags);
+  }
+  return a;
+}
+
+function renderList(){
+  const st=STATUS.find(s=>s.hash===state.tab);
+  const list=$('list');list.replaceChildren();
+  const rows=items.filter(it=>matches(it)).sort((a,b)=>(a.f||'9').localeCompare(b.f||'9')||b.n-a.n);
+  if(!rows.length){list.append(el('p','empty','Bu süzgeçle eşleşen iş yok.'));return}
+  let shown=0,curFaz=null,ul=null;
+  for(const it of rows){
+    if(shown>=state.limit)break;
+    const f=it.f||'Fazsız';
+    if(f!==curFaz){
+      curFaz=f;
+      const h=el('h2',null,'Faz '+f);if(f==='Fazsız')h.textContent='Fazsız';
+      h.append(el('span',null,rows.filter(r=>(r.f||'Fazsız')===f).length));
+      ul=el('ul');list.append(h,ul);
+    }
+    const li=el('li');li.append(card(it,st.c));ul.append(li);shown++;
+  }
+  if(rows.length>shown){
+    const b=el('button','more',`${Math.min(PAGE,rows.length-shown)} iş daha göster (kalan ${rows.length-shown})`);
+    b.type='button';b.onclick=()=>{state.limit+=PAGE;renderList()};
+    list.append(b);
+  }
+}
+function render(){renderBar();renderList()}
+function select(hash){
+  if(!STATUS.some(s=>s.hash===hash)||state.tab===hash)return;
+  state.tab=hash;state.limit=PAGE;render();
+}
+$('q').addEventListener('input',e=>{state.q=e.target.value.trim();state.limit=PAGE;render()});
+addEventListener('hashchange',()=>select(location.hash.slice(1)));
+
+const QUERY='query($endCursor: String) {\n  user(login: "sinangun") {\n    projectV2(number: 3) {\n      items(first: 100, after: $endCursor) {\n        totalCount\n        pageInfo { hasNextPage endCursor }\n        nodes {\n          status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }\n          faz: fieldValueByName(name: "Faz") { ... on ProjectV2ItemFieldSingleSelectValue { name } }\n          engel: fieldValueByName(name: "Engel") { ... on ProjectV2ItemFieldTextValue { text } }\n          content {\n            __typename\n            ... on Issue { number title url labels(first: 20) { nodes { name } } }\n            ... on PullRequest { number title url labels(first: 20) { nodes { name } } }\n            ... on DraftIssue { title }\n          }\n        }\n      }\n    }\n  }\n}';
+const TOKEN_STORE='miroor-pano-token', DATA_STORE='miroor-pano-data';
+const store={get(k){try{return localStorage.getItem(k)||''}catch(err){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(err){}},del(k){try{localStorage.removeItem(k)}catch(err){}}};
+let token=store.get(TOKEN_STORE);
+function say(text,isErr){const m=$('msg');m.hidden=!text;m.textContent=text||'';m.classList.toggle('err',!!isErr)}
+function showAsof(iso){
+  const d=new Date(iso);
+  if(!isNaN(d))$('asof').textContent=d.toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' verisi · salt okunur';
+}
+function askToken(text){$('setup').hidden=false;$('refresh').hidden=true;if(!items.length)$('list').replaceChildren();say(text||'',!!text)}
+function row(n){
+  const c=n.content||{}, t=c.title||'', m=t.match(/^\[([^\]]+)\]\s*(.*)$/);
+  return {n:c.number,k:c.__typename,c:m?m[1]:'',t:m?m[2]:t,u:c.url||'',
+    s:(n.status&&n.status.name)||'Durumsuz',f:(n.faz&&n.faz.name)||'',e:(n.engel&&n.engel.text)||'',
+    l:((c.labels&&c.labels.nodes)||[]).map(x=>x.name).filter(x=>!x.startsWith('faz:'))};
+}
+async function refresh(){
+  const btn=$('refresh');btn.disabled=true;
+  try{
+    const rows=[];let cursor=null,total=0;
+    do{
+      say('GitHub okunuyor… '+rows.length+(total?' / '+total:''));
+      const r=await fetch('https://api.github.com/graphql',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({query:QUERY,variables:{endCursor:cursor}})});
+      if(r.status===401){askToken('GitHub token\'ı kabul etmedi. Süresi dolmuş ya da yanlış olabilir; yenisini gir.');return}
+      const d=await r.json();
+      const p=d.data&&d.data.user&&d.data.user.projectV2&&d.data.user.projectV2.items;
+      if(!p){
+        const why=(d.errors&&d.errors[0]&&d.errors[0].message)||d.message||('HTTP '+r.status);
+        say('Project okunamadı: '+why+' Token\'ın kapsamı yetmiyor olabilir.',true);return;
+      }
+      total=p.totalCount;rows.push(...p.nodes.map(row));
+      cursor=p.pageInfo.hasNextPage?p.pageInfo.endCursor:null;
+    }while(cursor);
+    if(rows.length!==total){say('Eksik veri geldi ('+rows.length+' / '+total+'). Yeniden dene.',true);return}
+    const asof=new Date().toISOString();
+    items=rows;showAsof(asof);say('');render();
+    store.set(DATA_STORE,JSON.stringify({asof,items:rows}));
+  }catch(err){
+    say('GitHub\'a ulaşılamadı. İnternet bağlantını kontrol edip yeniden dene.',true);
+  }finally{btn.disabled=false}
+}
+$('refresh').addEventListener('click',refresh);
+$('setup').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('token').value.trim();
+  if(!v){say('Token boş olamaz.',true);return}
+  token=v;store.set(TOKEN_STORE,v);$('token').value='';
+  $('setup').hidden=true;$('refresh').hidden=false;refresh();
+});
+$('forget').addEventListener('click',()=>{
+  token='';items=[];store.del(TOKEN_STORE);store.del(DATA_STORE);
+  $('asof').textContent='Salt okunur';$('tabs').replaceChildren();$('fazlar').replaceChildren();
+  askToken('Token ve saklanan veri bu tarayıcıdan silindi.');$('msg').classList.remove('err');
+});
+const h0=location.hash.slice(1);
+if(STATUS.some(s=>s.hash===h0))state.tab=h0;
+if(!token)askToken();
+else{
+  let saved=null;
+  try{saved=JSON.parse(store.get(DATA_STORE))}catch(err){}
+  if(saved&&Array.isArray(saved.items)&&saved.items.length){items=saved.items;showAsof(saved.asof);render()}
+  else refresh();
+}
+</script>
+</body>
+</html>
