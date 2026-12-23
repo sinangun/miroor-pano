@@ -156,7 +156,7 @@ function renderBar(){
 }
 
 function card(it,color){
-  const a=el('a','card');a.href=it.u;a.style.setProperty('--c',`var(${color})`);
+  const a=el('a','card');a.href=it.u;a.target='_blank';a.rel='noopener';a.style.setProperty('--c',`var(${color})`);
   const meta=el('div','meta');
   if(it.c)meta.append(el('span','code',it.c));
   meta.append(el('span',null,(it.k==='PullRequest'?'PR':'Issue')+' #'+it.n));
